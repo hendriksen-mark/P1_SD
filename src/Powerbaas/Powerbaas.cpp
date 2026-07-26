@@ -7,14 +7,14 @@ void Powerbaas::setup() {
   // try 3 different settings
   for (int serialMode = 0; serialMode < 3; serialMode++) {
 
-    REMOTE_LOG_DEBUG((" > try serial mode %d", serialMode+1));
+    REMOTE_LOG_DEBUG(" > try serial mode:", serialMode+1);
 
     _smartMeterAdapter.setupSerialAndBaudrate(serialMode);
 
     // try for 15 seconds
     for(int seconds = 0; seconds < 15; seconds++) {
 
-      REMOTE_LOG_DEBUG((" > waiting for data... %d seconds", seconds+1));
+      REMOTE_LOG_DEBUG(" > waiting for data... ", seconds+1, " seconds");
 
       _smartMeterAdapter.receive(_onMeterReading);
 

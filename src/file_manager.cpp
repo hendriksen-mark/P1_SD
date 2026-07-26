@@ -67,12 +67,10 @@ const String commonCSS = "<style>"
                          "th { background-color: #f2f2f2; }"
                          "</style>";
 
-// Common footer for all pages
-const String siteFooter = "<hr><p>This project is proudly brought to you by the team at <a href='https://www.AvantMaker.com'>AvantMaker.com</a>.</p>";
 
-void setup_file(WebServer &server_instance)
+void setup_file(WebServer *server_instance)
 {
-    server = &server_instance;
+    server = server_instance;
     // Route for the root page
     server->on("/files", HTTP_GET, []()
                {
@@ -111,9 +109,7 @@ void setup_file(WebServer &server_instance)
     html += "  return true;";
     html += "}";
     html += "</script>";
-    html += "<p><a href='/'>Back to Light</a></p>";
     html += technicalInfo();
-    html += siteFooter;
     html += "</body></html>";
     server->send(200, "text/html", html); });
 
@@ -279,7 +275,6 @@ void handleFSInfo()
 
     // Technical information card - now using the common variable
     html += technicalInfo();
-    html += siteFooter;
     html += "</body></html>";
 
     server->send(200, "text/html", html);
@@ -446,7 +441,6 @@ void handleFileList()
 
     // Add technical information before footer
     output += technicalInfo();
-    output += siteFooter;
     output += "</body></html>";
 
     server->send(200, "text/html", output);
@@ -484,7 +478,6 @@ void handleDeletePage()
 
     // Add technical information before footer
     output += technicalInfo();
-    output += siteFooter;
     output += "</body></html>";
 
     server->send(200, "text/html", output);
@@ -552,7 +545,6 @@ void handleDeleteFile()
 
     // Add technical information before footer
     output += technicalInfo();
-    output += siteFooter;
     output += "</body></html>";
 
     server->send(200, "text/html", output);
@@ -589,7 +581,6 @@ void handleDownloadPage()
 
     // Add technical information before footer
     output += technicalInfo();
-    output += siteFooter;
     output += "</body></html>";
 
     server->send(200, "text/html", output);

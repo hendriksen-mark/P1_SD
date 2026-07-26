@@ -16,11 +16,14 @@ void SmartMeterAdapter::setupSerialAndBaudrate(uint8_t serialMode) {
   _smartMeter.setRxBufferSize(1024);
 
   if(_serialMode == 0) {
-    _smartMeter.begin(115200, SERIAL_8N1, 16, 17, true);
+    REMOTE_LOG_DEBUG(" > setting up serial mode 1: 115200, SERIAL_8N1, RX pin", RX, "TX pin", TX);
+    _smartMeter.begin(115200, SERIAL_8N1, RX, TX, true);
   } else if(_serialMode == 1) {
-    _smartMeter.begin(9600, SERIAL_7E1, 16, 17, true);
+    REMOTE_LOG_DEBUG(" > setting up serial mode 2: 9600, SERIAL_7E1, RX pin", RX, "TX pin", TX);
+    _smartMeter.begin(9600, SERIAL_7E1, RX, TX, true);
   } else if(_serialMode == 2) {
-    _smartMeter.begin(115200, SERIAL_7E1, 16, 17, true);
+    REMOTE_LOG_DEBUG(" > setting up serial mode 3: 115200, SERIAL_7E1, RX pin", RX, "TX pin", TX);
+    _smartMeter.begin(115200, SERIAL_7E1, RX, TX, true);
   }
 
   _state = SmartMeterState::idle;

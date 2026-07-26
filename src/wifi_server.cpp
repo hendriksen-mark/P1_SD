@@ -13,6 +13,14 @@ void ESP_Server_setup()
 	{
 		ESP.restart();
 	}
+	if (WiFi.status() == WL_CONNECTED)
+	{
+		REMOTE_LOG_INFO("Connected to WiFi network with IP Address: ", WiFi.localIP());
+	}
+	else
+	{
+		REMOTE_LOG_ERROR("Failed to connect to WiFi");
+	}
 	// Setup mDNS
 	if (MDNS.begin(DEVICE_NAME))
 	{

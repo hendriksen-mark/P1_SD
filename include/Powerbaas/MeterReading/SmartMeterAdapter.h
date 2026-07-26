@@ -9,6 +9,8 @@
 #include "MeterReading.h"
 #include "SmartMeterLineParser.h"
 
+#include "custom_log.h"
+
 enum class SmartMeterState {
    idle,
    settingUpSerial,

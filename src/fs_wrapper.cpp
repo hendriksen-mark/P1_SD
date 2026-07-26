@@ -26,7 +26,7 @@ static bool try_littlefs()
 {
 #if defined(USE_LITTLEFS)
     REMOTE_LOG_INFO("fs_begin: try mount LittleFS");
-    if (LittleFS.begin())
+    if (LittleFS.begin(true))
     {
         REMOTE_LOG_DEBUG("LittleFS Filesystem initialized");
         currentFs = FS_LITTLEFS;
@@ -34,6 +34,7 @@ static bool try_littlefs()
         fsys = &LittleFS;
         return true;
     }
+    REMOTE_LOG_DEBUG("LittleFS Filesystem initialization failed");
 #endif
     return false;
 }
@@ -53,6 +54,7 @@ static bool try_sd()
         fsys = &SD;
         return true;
     }
+    REMOTE_LOG_DEBUG("SD Filesystem initialization failed");
 #endif
     return false;
 }
@@ -206,6 +208,7 @@ bool fs_mkdir(const String &path)
 
 bool fs_format()
 {
+    REMOTE_LOG_DEBUG("fs_format: formatting filesystem:", FsName);
     if (currentFs == FS_LITTLEFS)
     {
 #if defined(USE_LITTLEFS)
@@ -219,10 +222,16 @@ bool fs_format()
 #if defined(USE_SD)
         // SD library doesn't provide a format; emulate by removing files in root
         if (!fsys)
+        {
+            REMOTE_LOG_DEBUG("fs_format: no filesystem mounted");
             return false;
+        }
         File root = fsys->open("/");
         if (!root)
+        {
+            REMOTE_LOG_DEBUG("fs_format: failed to open root directory");
             return false;
+        }
         File file = root.openNextFile();
         while (file)
         {

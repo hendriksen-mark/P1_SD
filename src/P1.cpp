@@ -48,14 +48,14 @@ void P1_setup()
                  {
         server_P1.sendHeader("Location", "/files", true);
         server_P1.send(302, "text/plain", ""); });
+    setup_file(&server_P1);
     server_P1.begin();
-    setup_file(server_P1);
     httpUpdateServer.setup(&server_P1);
 
     powerbaas.onMeterReading([](const MeterReading &meterReading)
                              {
-    String log_file_name = determine_p1_file_name(meterReading.timestamp);
-    initializeCSVFile(log_file_name.c_str(), "timestamp;powerUsage;powerDeliverHigh;powerDeliverLow;powerReturnHigh;powerReturnLow;gas;voltageL1;voltageL2;voltageL3;currentL1;currentL2;currentL3;powerL1;powerL2;powerL3\n");
+    String reading_file_name = determine_p1_file_name(meterReading.timestamp);
+    initializeCSVFile(reading_file_name.c_str(), "timestamp;powerUsage;powerDeliverHigh;powerDeliverLow;powerReturnHigh;powerReturnLow;gas;voltageL1;voltageL2;voltageL3;currentL1;currentL2;currentL3;powerL1;powerL2;powerL3\n");
     String message = formatTime(meterReading.timestamp) + ";" +
                      String(meterReading.powerUsage) + ";" +
                      String(meterReading.powerDeliverHigh) + ";" +
@@ -77,5 +77,6 @@ void P1_setup()
 
 void P1_loop()
 {
+    server_P1.handleClient();
     powerbaas.receive();
 }

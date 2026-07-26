@@ -1,6 +1,4 @@
 #include "ntp_client.h"
-#include "custom_log.h"
-#include <WiFiUdp.h>
 
 // Global NTP variables (no permanent UDP socket)
 NTPTime ntpTime = {0, 0, false};

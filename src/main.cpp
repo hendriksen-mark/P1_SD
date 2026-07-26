@@ -20,6 +20,7 @@ void setup()
   initializeNTP();
   ota_setup();
   P1_setup();
+  REMOTE_LOG_DEBUG("Setup complete, entering main loop");
 }
 
 void loop()

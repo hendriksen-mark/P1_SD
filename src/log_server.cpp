@@ -48,7 +48,9 @@ void handleNewLogConnections()
 			logClientLastActivity[availableSlot] = millis();
 
 			// Send welcome message
-			String welcomeMsg = "# Connected to ESP32 Light Server\r\n";
+			String welcomeMsg = "# Connected to ESP32 ";
+			welcomeMsg += DEVICE_NAME;
+			welcomeMsg += "\r\n";
 			welcomeMsg += "# Time: " + getFormattedDateTime() + " (uptime: " + String(millis() / 1000) + "s)\r\n";
 			welcomeMsg += "# NTP Status: " + String(isNTPTimeValid() ? "Synchronized" : "Not synced") + "\r\n";
 			welcomeMsg += "# Log format: [TIMESTAMP] [LEVEL] FILE LINE FUNCTION MESSAGE\r\n";
@@ -83,7 +85,9 @@ void handleNewLogConnections()
 			logClientLastActivity[oldestSlot] = millis();
 
 			// Send welcome message
-			String welcomeMsg = "# Connected to ESP32 Light Server\r\n";
+			String welcomeMsg = "# Connected to ESP32 ";
+			welcomeMsg += DEVICE_NAME;
+			welcomeMsg += "\r\n";
 			welcomeMsg += "# Time: " + getFormattedDateTime() + " (uptime: " + String(millis() / 1000) + "s)\r\n";
 			welcomeMsg += "# NTP Status: " + String(isNTPTimeValid() ? "Synchronized" : "Not synced") + "\r\n";
 			welcomeMsg += "# Log format: [TIMESTAMP] [LEVEL] MESSAGE\r\n";
