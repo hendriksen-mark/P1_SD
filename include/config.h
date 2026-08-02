@@ -26,12 +26,13 @@
 #define DEVICE_NAME "P1_SD"
 #endif
 
-#define P1_FILE_REGEX "%.2s-%.2s-%.2s.csv"
-#define P1_TIMESTAMP_REGEX "%.2s-%.2s-%.2s %.2s:%.2s:%.2s"
+#define P1_FILE_EXTENSION ".csv"
+#define P1_DATE_REGEX "20%.2s-%.2s-%.2s" // Format: YYYY-MM-DD
+#define P1_TIME_REGEX "%.2s:%.2s:%.2s" // Format: HH:MM:SS
+#define SD_WRITE_LINE_THRESHOLD 60 // Number of lines before writing to SD card
+#define MAX_FILE_AGE_DAYS 31 // Maximum age of files in days before deletion
 
 #define LOG_FILE_NAME "/log.txt"
-#define LOG_MAX_FILE_SIZE_BYTES (1300 * 1024) // ~1.30 MB
-#define MAX_UPLOAD_SIZE (300 * 1024)
 
 // ============================================
 // LOG Server Configuration

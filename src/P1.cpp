@@ -6,19 +6,73 @@ WebServer server_P1(BASE_PORT);
 
 Powerbaas powerbaas;
 
-String determine_p1_file_name(const char *timestamp)
+String currentFileName = "";
+String currentDate = "";
+String previousDate = "";
+String currentTimeStamp = "";
+
+String p1Buffer = "";
+unsigned long lastWriteTime = 0;
+int lineCount = 0;
+
+String P1header = "timestamp;"
+                  "powerDeliverHigh(kWh);"
+                  "powerDeliverLow(kWh);"
+                  "powerReturnHigh(kWh);"
+                  "powerReturnLow(kWh);"
+                  "gas(m3);"
+                  "gasTimestamp;\n";
+
+String determine_p1_file_name(String input)
 {
-    char output[13];
-    snprintf(output, sizeof(output), P1_FILE_REGEX, timestamp, timestamp + 2, timestamp + 4);
-    return String(output);
+    return "/" + String(input) + P1_FILE_EXTENSION;
+}
+
+String formatDate(const char *input)
+{
+    if(input == nullptr || strlen(input) < 6) {
+        REMOTE_LOG_ERROR("Invalid timestamp input:", input);
+        return "";
+    }
+    char buffer[11]; // YYYY-MM-DD requires 10 characters + null terminator
+    snprintf(buffer, sizeof(buffer), P1_DATE_REGEX, input, input + 2, input + 4);
+    return String(buffer);
 }
 
 String formatTime(const char *input)
 {
-    char buffer[20];
-    snprintf(buffer, sizeof(buffer), P1_TIMESTAMP_REGEX, input, input + 2, input + 4, input + 6, input + 8, input + 10);
+    if(input == nullptr || strlen(input) < 12) {
+        REMOTE_LOG_ERROR("Invalid timestamp input:", input);
+        return "";
+    }
+    char buffer[9]; // HH:MM:SS requires 8 characters + null terminator
+    snprintf(buffer, sizeof(buffer), P1_TIME_REGEX, input + 6, input + 8, input + 10);
 
     return String(buffer);
+}
+
+String formatDateTime(const char *input)
+{
+    if(input == nullptr || strlen(input) < 12) {
+        REMOTE_LOG_ERROR("Invalid timestamp input:", input);
+        return "";
+    }
+    return formatDate(input) + " " + formatTime(input);
+}
+
+void removeOldFiles()
+{
+    time_t removeTime = getLocalEpoch() - (MAX_FILE_AGE_DAYS * 24 * 60 * 60); // Calculate the epoch time for the cutoff date
+    struct tm *removeTm = localtime(&removeTime);
+    char removeDate[11]; // YYYY-MM-DD requires 10 characters + null terminator
+    snprintf(removeDate, sizeof(removeDate), "%04d-%02d-%02d", removeTm->tm_year + 1900, removeTm->tm_mon + 1, removeTm->tm_mday);
+    String removeDateStr = String(removeDate);
+    String removeFileName = determine_p1_file_name(removeDateStr);
+    if (fs_exists(removeFileName.c_str()))
+    {
+        fs_remove(removeFileName.c_str());
+        REMOTE_LOG_INFO("Removed old file:", removeFileName);
+    }
 }
 
 void handleNotFound_P1()
@@ -51,27 +105,22 @@ void P1_setup()
     setup_file(&server_P1);
     server_P1.begin();
     httpUpdateServer.setup(&server_P1);
+    mail_setup();
 
     powerbaas.onMeterReading([](const MeterReading &meterReading)
                              {
-    String reading_file_name = determine_p1_file_name(meterReading.timestamp);
-    initializeCSVFile(reading_file_name.c_str(), "timestamp;powerUsage;powerDeliverHigh;powerDeliverLow;powerReturnHigh;powerReturnLow;gas;voltageL1;voltageL2;voltageL3;currentL1;currentL2;currentL3;powerL1;powerL2;powerL3\n");
-    String message = formatTime(meterReading.timestamp) + ";" +
-                     String(meterReading.powerUsage) + ";" +
-                     String(meterReading.powerDeliverHigh) + ";" +
-                     String(meterReading.powerDeliverLow) + ";" +
-                     String(meterReading.powerReturnHigh) + ";" +
-                     String(meterReading.powerReturnLow) + ";" +
-                     String(meterReading.gas) + ";" +
-                     String(meterReading.voltageL1, 2) + ";" +
-                     String(meterReading.voltageL2, 2) + ";" +
-                     String(meterReading.voltageL3, 2) + ";" +
-                     String(meterReading.currentL1, 2) + ";" +
-                     String(meterReading.currentL2, 2) + ";" +
-                     String(meterReading.currentL3, 2) + ";" +
-                     String(meterReading.powerL1) + ";" +
-                     String(meterReading.powerL2) + ";" +
-                     String(meterReading.powerL3) + "\n"; });
+        currentDate = formatDate(meterReading.timestamp);
+        currentTimeStamp = meterReading.timestamp;
+        String message = formatDateTime(meterReading.timestamp) + ";";
+        message += String(meterReading.powerDeliverHigh, 3) + ";";
+        message += String(meterReading.powerDeliverLow, 3) + ";";
+        message += String(meterReading.powerReturnHigh, 3) + ";";
+        message += String(meterReading.powerReturnLow, 3) + ";";
+        message += String(meterReading.gas, 3) + ";";
+        message += String(formatDateTime(meterReading.gasTimestamp)) + ";\n";
+
+        lineCount++;
+        p1Buffer += message; });
     powerbaas.setup();
 }
 
@@ -79,4 +128,28 @@ void P1_loop()
 {
     server_P1.handleClient();
     powerbaas.receive();
+    if (currentDate != previousDate)
+    {
+        currentFileName = determine_p1_file_name(currentDate);
+        String previous_file_name = determine_p1_file_name(previousDate);
+        initializeCSVFile(currentFileName.c_str(), P1header.c_str());
+        if( lineCount > 0 && !p1Buffer.isEmpty() ) {
+            writeCSVFile(previous_file_name.c_str(), p1Buffer);
+            p1Buffer = "";
+            lineCount = 0;
+        }
+        if (!previousDate.isEmpty())
+        {
+            sendEmail(previous_file_name.c_str());
+        }
+        previousDate = currentDate;
+        removeOldFiles();
+    }
+
+    if (lineCount >= SD_WRITE_LINE_THRESHOLD && !p1Buffer.isEmpty())
+    {
+        writeCSVFile(currentFileName.c_str(), p1Buffer);
+        p1Buffer = "";
+        lineCount = 0;
+    }
 }

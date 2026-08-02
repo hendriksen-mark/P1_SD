@@ -5,7 +5,7 @@ void Powerbaas::setup() {
   REMOTE_LOG_DEBUG(("Powerbaas setup:"));
 
   // try 3 different settings
-  for (int serialMode = 0; serialMode < 3; serialMode++) {
+  for (int serialMode = 0; serialMode < 6; serialMode++) {
 
     REMOTE_LOG_DEBUG(" > try serial mode:", serialMode+1);
 

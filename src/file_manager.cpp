@@ -85,7 +85,7 @@ void setup_file(WebServer *server_instance)
     html += "<p><a href='/update'>Update Firmware</a></p>";
     html += "<p><a href='/fs-info'>View " + fs_get_name() + " Information</a></p>";
     html += "<h2>Upload New File</h2>";
-    html += "<strong>Note:</strong> Only files smaller than 300 KB can be uploaded. Attempting to upload larger files may cause the system to freeze.";
+    html += "<strong>Note:</strong> Only files smaller than "+ String(formatBytes(fs_max_upload_size())) + " can be uploaded. Attempting to upload larger files may cause the system to freeze.";
     html += "<form method='post' action='/upload' enctype='multipart/form-data' onsubmit='return validateForm()'>";
     html += "<input type='file' name='upload' id='fileInput' onchange='checkFileSelected()'>";
     html += "<input type='submit' value='Upload' id='uploadButton' disabled>";
@@ -224,9 +224,9 @@ void setup_file(WebServer *server_instance)
 void handleFSInfo()
 {
     // Get SD LittleFS information
-    size_t totalBytes = fs_totalBytes();
-    size_t usedBytes = fs_usedBytes();
-    size_t freeBytes = totalBytes - usedBytes;
+    uint64_t totalBytes = fs_totalBytes();
+    uint64_t usedBytes = fs_usedBytes();
+    uint64_t freeBytes = totalBytes - usedBytes;
 
     // Calculate usage percentages
     float usagePercent = (float)usedBytes / (float)totalBytes * 100.0;
@@ -281,7 +281,7 @@ void handleFSInfo()
 }
 
 // Helper function to format bytes to KB, MB, etc.
-String formatBytes(size_t bytes)
+String formatBytes(uint64_t bytes)
 {
     const char *units[] = {"B", "KB", "MB", "GB", "TB"};
     const int numUnits = sizeof(units) / sizeof(units[0]);
@@ -330,7 +330,7 @@ void handleFileUpload()
         }
 
         // If the client provided the total size and it's too large, abort early
-        if (upload.totalSize > 0 && upload.totalSize > MAX_UPLOAD_SIZE)
+        if (upload.totalSize > 0 && upload.totalSize > fs_max_upload_size())
         {
             REMOTE_LOG_ERROR("Rejected upload: file exceeds max size", String(upload.totalSize).c_str());
             uploadAborted = true;
@@ -356,7 +356,7 @@ void handleFileUpload()
             uploadFile.write(upload.buf, upload.currentSize);
 
             // If total size unknown, keep a defensive check using current on-disk size
-            if (upload.totalSize == 0 && uploadFile.size() > MAX_UPLOAD_SIZE)
+            if (upload.totalSize == 0 && uploadFile.size() > fs_max_upload_size())
             {
                 REMOTE_LOG_ERROR("Aborting upload: exceeded max size during upload");
                 uploadAborted = true;

@@ -11,18 +11,21 @@ struct MeterReading {
   char timestamp[14];
 
   // this is the amount of power currently used, negative if you return to the net, positive if you use from the net
-  int32_t powerUsage;
+  float currentPowerDeliver;
+  float currentPowerReturn;
+  float powerUsage; // net usage, positive if you use from the net, negative if you return to the net
 
   // the amount of power used from the net, low and high rates (some smart meters use 2 rates)
-  uint32_t powerDeliverHigh;
-  uint32_t powerDeliverLow;
+  float powerDeliverHigh;
+  float powerDeliverLow;
 
   // the amount of power returned to the net, low and high rates (some smart meters use 2 rates)
-  uint32_t powerReturnHigh;
-  uint32_t powerReturnLow;
+  float powerReturnHigh;
+  float powerReturnLow;
 
   // the amount of gas used from the net
-  uint32_t gas;
+  float gas;
+  char gasTimestamp[14];
 
   // voltage per phase
   float voltageL1;
@@ -35,9 +38,15 @@ struct MeterReading {
   float currentL3;
 
   // power per phase
-  int32_t powerL1;
-  int32_t powerL2;
-  int32_t powerL3;
+  float powerL1;
+  float currentPowerL1Deliver;
+  float currentPowerL1Return;
+  float powerL2;
+  float currentPowerL2Deliver;
+  float currentPowerL2Return;
+  float powerL3;
+  float currentPowerL3Deliver;
+  float currentPowerL3Return;
 };
 
 typedef std::function<void(const MeterReading&)> MeterReadingCallback;

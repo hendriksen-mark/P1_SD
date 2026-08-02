@@ -12,7 +12,7 @@
 
 void setup_file(WebServer *server_instance);
 void handleFSInfo();
-String formatBytes(size_t bytes);
+String formatBytes(uint64_t bytes);
 void handleFileUpload();
 void handleFileList();
 void handleDeletePage();

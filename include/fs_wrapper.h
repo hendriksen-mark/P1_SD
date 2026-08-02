@@ -43,8 +43,9 @@ bool fs_remove(const String &path);
 bool fs_mkdir(const char *path);
 bool fs_mkdir(const String &path);
 bool fs_format();
-size_t fs_usedBytes();
-size_t fs_totalBytes();
+uint64_t fs_usedBytes();
+uint64_t fs_totalBytes();
+uint64_t fs_max_upload_size();
 File fs_open_root();
 void listDir(const char *dirname, uint8_t levels);
 

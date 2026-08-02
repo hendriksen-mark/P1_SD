@@ -44,9 +44,9 @@ static bool try_sd()
 #if defined(USE_SD)
     REMOTE_LOG_INFO("fs_begin: try mount SD");
 
-    SPI.begin(SD_SCLK_PIN, SD_MISO_PIN, SD_MOSI_PIN, -1);
+    //SPI.begin(SD_SCLK_PIN, SD_MISO_PIN, SD_MOSI_PIN, SD_CS_PIN);
 
-    if (SD.begin(SD_CS_PIN, SPI, 4000000)) // Use 4 MHz for SD card
+    if (SD.begin(SD_CS_PIN))//, SPI, 4000000)) // Use 4 MHz for SD card
     {
         REMOTE_LOG_DEBUG("SD Filesystem initialized");
         currentFs = FS_SD;
@@ -168,7 +168,15 @@ File fs_open(const char *path, const char *mode)
         REMOTE_LOG_ERROR("fs_open: no filesystem mounted", path);
         return File();
     }
-    return fsys->open(path, mode);
+    File file = fsys->open(path, mode);
+    if (!file)
+    {
+        REMOTE_LOG_ERROR("fs_open: failed to open file on", FsName, path, "with mode", mode);
+    } else
+    {
+        REMOTE_LOG_DEBUG("fs_open: successfully opened file on", FsName, path, "with mode", mode);
+    }
+    return file;
 }
 
 File fs_open(const String &path, const char *mode)
@@ -258,9 +266,9 @@ bool fs_format()
     return false;
 }
 
-size_t fs_usedBytes()
+uint64_t fs_usedBytes()
 {
-    size_t used = 0;
+    uint64_t used = 0;
     if (currentFs == FS_LITTLEFS)
     {
 #if defined(USE_LITTLEFS)
@@ -289,9 +297,9 @@ size_t fs_usedBytes()
     return used;
 }
 
-size_t fs_totalBytes()
+uint64_t fs_totalBytes()
 {
-    size_t total = 0;
+    uint64_t total = 0;
     if (currentFs == FS_LITTLEFS)
     {
 #if defined(USE_LITTLEFS)
@@ -301,7 +309,7 @@ size_t fs_totalBytes()
     else if (currentFs == FS_SD)
     {
 #if defined(USE_SD)
-        total = SD.totalBytes();
+        total = SD.cardSize();//totalBytes();
 #endif
     }
     return total;
@@ -328,4 +336,25 @@ void fs_set_preferred(FsType t)
 FsType fs_get_preferred()
 {
     return preferredFs;
+}
+
+uint64_t fs_max_upload_size()
+{
+    if (currentFs == FS_LITTLEFS)
+    {
+#if defined(USE_LITTLEFS)
+        return 300 * 1024; // Allow up to 300KB for uploads on LittleFS
+#else
+        return 0;
+#endif
+    }
+    else if (currentFs == FS_SD)
+    {
+#if defined(USE_SD)
+        return 500 * 1024 * 1024; // Allow up to 500MB for uploads on SD
+#else
+        return 0;
+#endif
+    }
+    return 0;
 }

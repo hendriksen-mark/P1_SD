@@ -2,7 +2,7 @@
 
 void SmartMeterLineParser::parse(char* line, MeterReading& meterReading) {
 
-  double result;
+  float result;
   char tms[14];
 
   // belgium
@@ -23,9 +23,10 @@ void SmartMeterLineParser::parse(char* line, MeterReading& meterReading) {
   // 1-0:1.7.0 = Huidig verbruik
   // @TEST: smartMeterLineParser_IskraME382_parseCurrentPowerDeliver
   // @TEST: smartMeterLineParser_IskraAM550_parseCurrentPowerDeliver
-  else if (sscanf(line, "1-0:1.7.0(%lf", &result) == 1) {
+  else if (sscanf(line, "1-0:1.7.0(%f", &result) == 1) {
+    meterReading.currentPowerDeliver = result;
     meterReading.powerUsage = 0;
-    auto shortage = resultToInt(result);
+    auto shortage = result;
     if (shortage > 0) {
       meterReading.powerUsage = shortage;
     }
@@ -35,8 +36,9 @@ void SmartMeterLineParser::parse(char* line, MeterReading& meterReading) {
   // 1-0:2.7.0 = Huidig teruglever
   // @TEST: smartMeterLineParser_IskraME382_parseCurrentPowerReturn
   // @TEST: smartMeterLineParser_IskraAM550_parseCurrentPowerReturn
-  else if (sscanf(line, "1-0:2.7.0(%lf", &result) == 1) {
-    auto oversupply = resultToInt(result);
+  else if (sscanf(line, "1-0:2.7.0(%f", &result) == 1) {
+    meterReading.currentPowerReturn = result;
+    auto oversupply = result;
     if (oversupply > 0) {
       meterReading.powerUsage = (meterReading.powerUsage - oversupply);
     }
@@ -45,62 +47,68 @@ void SmartMeterLineParser::parse(char* line, MeterReading& meterReading) {
 
 
   // Amps line 1 / 3
-  else if (sscanf(line, "1-0:31.7.0(%lf*A", &result) == 1) {
+  else if (sscanf(line, "1-0:31.7.0(%f*A", &result) == 1) {
     meterReading.currentL1 = result;
   }
-  else if (sscanf(line, "1-0:51.7.0(%lf*A", &result) == 1) {
+  else if (sscanf(line, "1-0:51.7.0(%f*A", &result) == 1) {
     meterReading.currentL2 = result;
   }
-  else if (sscanf(line, "1-0:71.7.0(%lf*A", &result) == 1) {
+  else if (sscanf(line, "1-0:71.7.0(%f*A", &result) == 1) {
     meterReading.currentL3 = result;
   }
 
   // Voltages line 1 / 3
-  else if (sscanf(line, "1-0:32.7.0(%lf*V", &result) == 1) {
+  else if (sscanf(line, "1-0:32.7.0(%f*V", &result) == 1) {
     meterReading.voltageL1 = result;
   }
-  else if (sscanf(line, "1-0:52.7.0(%lf*V", &result) == 1) {
+  else if (sscanf(line, "1-0:52.7.0(%f*V", &result) == 1) {
     meterReading.voltageL2 = result;
   }
-  else if (sscanf(line, "1-0:72.7.0(%lf*V", &result) == 1) {
+  else if (sscanf(line, "1-0:72.7.0(%f*V", &result) == 1) {
     meterReading.voltageL3 = result;
   }
 
   // Power line 1 / 3
-  else if (sscanf(line, "1-0:21.7.0(%lf", &result) == 1) {
-    auto shortage = resultToInt(result);
-    if (shortage > 0) {
-      meterReading.powerL1 = shortage;
+  else if (sscanf(line, "1-0:21.7.0(%f", &result) == 1) {
+    meterReading.currentPowerL1Deliver = result;
+    auto shortageL1 = result;
+    if (shortageL1 > 0) {
+      meterReading.powerL1 = shortageL1;
     }
   }
-  else if (sscanf(line, "1-0:22.7.0(%lf", &result) == 1) {
-    auto oversupply = resultToInt(result);
-    if (oversupply > 0) {
-      meterReading.powerL1 = -oversupply;
+  else if (sscanf(line, "1-0:22.7.0(%f", &result) == 1) {
+    meterReading.currentPowerL1Return = result;
+    auto oversupplyL1 = result;
+    if (oversupplyL1 > 0) {
+      meterReading.powerL1 = -oversupplyL1;
     }
   }
-  else if (sscanf(line, "1-0:41.7.0(%lf", &result) == 1) {
-    auto shortage = resultToInt(result);
-    if (shortage > 0) {
-      meterReading.powerL2 = shortage;
+  else if (sscanf(line, "1-0:41.7.0(%f", &result) == 1) {
+    meterReading.currentPowerL2Deliver = result;
+    auto shortageL2 = result;
+    if (shortageL2 > 0) {
+      meterReading.powerL2 = shortageL2;
     }
   }
-  else if (sscanf(line, "1-0:42.7.0(%lf", &result) == 1) {
-    auto oversupply = resultToInt(result);
-    if (oversupply > 0) {
-      meterReading.powerL2 = -oversupply;
+  else if (sscanf(line, "1-0:42.7.0(%f", &result) == 1) {
+    meterReading.currentPowerL2Return = result;
+    auto oversupplyL2 = result;
+    if (oversupplyL2 > 0) {
+      meterReading.powerL2 = -oversupplyL2;
     }
   }
-  else if (sscanf(line, "1-0:61.7.0(%lf", &result) == 1) {
-    auto shortage = resultToInt(result);
-    if (shortage > 0) {
-      meterReading.powerL3 = shortage;
+  else if (sscanf(line, "1-0:61.7.0(%f", &result) == 1) {
+    meterReading.currentPowerL3Deliver = result;
+    auto shortageL3 = result;
+    if (shortageL3 > 0) {
+      meterReading.powerL3 = shortageL3;
     }
   }
-  else if (sscanf(line, "1-0:62.7.0(%lf", &result) == 1) {
-    auto oversupply = resultToInt(result);
-    if (oversupply > 0) {
-      meterReading.powerL3 = -oversupply;
+  else if (sscanf(line, "1-0:62.7.0(%f", &result) == 1) {
+    meterReading.currentPowerL3Return = result;
+    auto oversupplyL3 = result;
+    if (oversupplyL3 > 0) {
+      meterReading.powerL3 = -oversupplyL3;
     }
   }
 
@@ -113,11 +121,11 @@ void SmartMeterLineParser::parse(char* line, MeterReading& meterReading) {
   }
 
   // 0-?:24.2.1 = MBUS Gas meter 1 tm 4 - Summer/Winter
-  uint8_t discardGas2 = 0;
-  uint8_t discardGas3 = 0;
-  if (sscanf(line, "0-%hhu:24.2.1(%hhu%c)(%lf*m3)", &mbusDevice, &discardGas2, &discardGas3, &result) == 4) {
+  char gasTime[14]; // Buffer voor de 13-delige timestamp (bijv. 260802021200W YYMMDDhhmmssX)
+  if (sscanf(line, "0-%hhu:24.2.1(%13s)(%f*m3)", &mbusDevice, &gasTime, &result) == 3) {
     if(mbusDevice == _currentMbusDevice && _currentMbusDeviceType == 3) {
-        meterReading.gas = resultToInt(result);
+        meterReading.gas = result;
+        strcpy(meterReading.gasTimestamp, gasTime);
         _currentMbusDeviceType = 0;
     }
     return;
@@ -125,15 +133,16 @@ void SmartMeterLineParser::parse(char* line, MeterReading& meterReading) {
 
   // Fallback Gas DSMR2.2
   // @TEST: smartMeterLineParser_IskraME382_parseGas
-  if (sscanf(line, "(%lf)", &result) == 1) {
-    meterReading.gas = resultToInt(result);
+  if (sscanf(line, "(%f)", &result) == 1) {
+    meterReading.gas = result;
     return;
   }
 
   // Fallback Gas Belgium LGF5E360
-  if (sscanf(line, "0-%hhu:24.2.3(%hhu%c)(%lf*m3)", &mbusDevice, &discardGas2, &discardGas3, &result) == 4) {
+  if (sscanf(line, "0-%hhu:24.2.3(%13s)(%f*m3)", &mbusDevice, &gasTime, &result) == 3) {
     if(mbusDevice == _currentMbusDevice && _currentMbusDeviceType == 3) {
-      meterReading.gas = resultToInt(result);
+      meterReading.gas = result;
+      strcpy(meterReading.gasTimestamp, gasTime);
       _currentMbusDeviceType = 0;
     }
     return;
@@ -149,52 +158,52 @@ void SmartMeterLineParser::parse(char* line, MeterReading& meterReading) {
 
 void SmartMeterLineParser::parseNetherlands(char* line, MeterReading& meterReading) {
 
-  double result;
+  float result;
 
   // 1-0:1.8.1 = Verbruik dal
-  if (sscanf(line, "1-0:1.8.1(%lf", &result) == 1) {
-    meterReading.powerDeliverLow = resultToInt(result);
+  if (sscanf(line, "1-0:1.8.1(%f", &result) == 1) {
+    meterReading.powerDeliverLow = result;
   }
 
   // 1-0:1.8.2 = Verbruik piek
-  else if (sscanf(line, "1-0:1.8.2(%lf", &result) == 1) {
-    meterReading.powerDeliverHigh = resultToInt(result);
+  else if (sscanf(line, "1-0:1.8.2(%f", &result) == 1) {
+    meterReading.powerDeliverHigh = result;
   }
 
   // 1-0:2.8.1 = Teruggeleverd dal
-  else if (sscanf(line, "1-0:2.8.1(%lf", &result) == 1) {
-    meterReading.powerReturnLow = resultToInt(result);
+  else if (sscanf(line, "1-0:2.8.1(%f", &result) == 1) {
+    meterReading.powerReturnLow = result;
   }
 
   // 1-0:2.8.2 = Teruggeleverd piek
-  else if (sscanf(line, "1-0:2.8.2(%lf", &result) == 1) {
-    meterReading.powerReturnHigh = resultToInt(result);
+  else if (sscanf(line, "1-0:2.8.2(%f", &result) == 1) {
+    meterReading.powerReturnHigh = result;
   }
 }
 
 void SmartMeterLineParser::parseBelgium(char* line, MeterReading& meterReading) {
 
-  double result;
+  float result;
 
   // 1-0:1.8.1 = Verbruik piek
   // @TEST: smartMeterLineParser_Belgium_parseHighTariff
-  if (sscanf(line, "1-0:1.8.1(%lf", &result) == 1) {
-    meterReading.powerDeliverHigh = resultToInt(result);
+  if (sscanf(line, "1-0:1.8.1(%f", &result) == 1) {
+    meterReading.powerDeliverHigh = result;
   }
 
   // 1-0:1.8.2 = Verbruik dal
-  else if (sscanf(line, "1-0:1.8.2(%lf", &result) == 1) {
-    meterReading.powerDeliverLow = resultToInt(result);
+  else if (sscanf(line, "1-0:1.8.2(%f", &result) == 1) {
+    meterReading.powerDeliverLow = result;
   }
 
   // 1-0:2.8.1 = Injectie piek
-  else if (sscanf(line, "1-0:2.8.1(%lf", &result) == 1) {
-    meterReading.powerReturnHigh = resultToInt(result);
+  else if (sscanf(line, "1-0:2.8.1(%f", &result) == 1) {
+    meterReading.powerReturnHigh = result;
   }
 
   // 1-0:2.8.2 = Injectie dal
-  else if (sscanf(line, "1-0:2.8.2(%lf", &result) == 1) {
-    meterReading.powerReturnLow = resultToInt(result);
+  else if (sscanf(line, "1-0:2.8.2(%f", &result) == 1) {
+    meterReading.powerReturnLow = result;
   }
 }
 
