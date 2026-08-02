@@ -207,6 +207,8 @@ void SmartMeterLineParser::parseBelgium(char* line, MeterReading& meterReading) 
   }
 }
 
+/*
 uint32_t SmartMeterLineParser::resultToInt(const double& result) {
     return uint32_t(result*1000);
 }
+*/
