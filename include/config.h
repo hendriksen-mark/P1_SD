@@ -39,8 +39,15 @@
 // LOG Server Configuration
 // ============================================
 #define LOG_SERVER_PORT 2001
-#define MAX_LOG_CONNECTIONS 1    // Log clients (reduced to fit socket limit)
-#define LOG_CLIENT_TIMEOUT 60000 // 60 seconds in milliseconds (longer for log clients)
+#define MAX_LOG_CONNECTIONS 1      // Log clients (reduced to fit socket limit)
+#define LOG_CLIENT_TIMEOUT 60000   // 60 seconds in milliseconds (longer for log clients)
+#define MAX_LOG_MESSAGE_LENGTH 512 // Maximum length of log message to prevent memory exhaustion
+
+// ============================================
+// Mail Configuration (use private_settings.ini for sensitive info)
+// ============================================
+#define MAX_EMAIL_RETRIES 3
+#define RETRY_DELAY_MS 2000 // Start with 2 second delay
 
 // ============================================
 // NTP Time Configuration

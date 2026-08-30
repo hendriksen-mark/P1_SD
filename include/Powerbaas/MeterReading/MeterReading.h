@@ -7,7 +7,8 @@
 #include <functional>
 #include <WString.h>
 
-struct MeterReading {
+struct MeterReading
+{
 
   char timestamp[14];
 
@@ -50,6 +51,6 @@ struct MeterReading {
   float currentPowerL3Return;
 };
 
-typedef std::function<void(const MeterReading&, const String&)> MeterReadingCallback;
+typedef std::function<void(const MeterReading &, const String &)> MeterReadingCallback;
 
 #endif

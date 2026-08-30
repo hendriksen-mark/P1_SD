@@ -46,44 +46,77 @@ void sendEmail(const char *fileName)
         return;
     }
 
-    SMTPMessage message;
-    message.headers.add(rfc822_subject, "P1 Data Export van Gisteren");
-    message.headers.add(rfc822_from, "P1 Data Export <" + String(AUTHOR_EMAIL) + ">");
-    message.headers.add(rfc822_to, "User <" + String(RECIPIENT_EMAIL) + ">");
-
-    message.text.body("In de bijlage vindt u het CSV-bestand met de P1-meterstanden van gisteren.\n");
-
-    message.timestamp = getLocalEpoch();
-
-    Attachment attachment;
-    attachment.filename = fileName + 1; // Remove the '/' from the name for the mail
-    attachment.mime = "text/csv";
-    attachment.name = fileName + 1; // Remove the '/' from the name for the mail
-    attachment.content_id = "";
-    attachment.attach_file.callback = fileCb;
-    attachment.attach_file.path = String(fileName);
-    // Specify only when content is already encoded.
-    // attachment.content_encoding = "base64";
-    message.attachments.add(attachment, attach_type_attachment);
-
-    smtp.connect(SMTP_HOST, SMTP_PORT, statusCallback);
-    if (!smtp.isConnected())
+    for (int attempt = 0; attempt < MAX_EMAIL_RETRIES; attempt++)
     {
-        REMOTE_LOG_ERROR("SMTP Connectie mislukt");
-        return;
-    }
-    smtp.authenticate(AUTHOR_USER, AUTHOR_PASSWORD, readymail_auth_password);
-    if (!smtp.isAuthenticated())
-    {
-        REMOTE_LOG_ERROR("SMTP Authenticatie mislukt");
-        return;
-    }
-    if (!smtp.send(message))
-    {
-        REMOTE_LOG_ERROR("E-mail verzenden mislukt");
-    }
-    else
-    {
-        REMOTE_LOG_INFO("E-mail succesvol verzonden!");
+        if (attempt > 0)
+        {
+            unsigned long delayTime = RETRY_DELAY_MS * (1 << (attempt - 1)); // Exponential backoff: 2s, 4s, 8s
+            REMOTE_LOG_INFO("Email send retry attempt:", attempt, "- waiting", delayTime, "ms");
+            delay(delayTime);
+        }
+
+        SMTPMessage message;
+        message.headers.add(rfc822_subject, "P1 Data Export van Gisteren");
+        message.headers.add(rfc822_from, "P1 Data Export <" + String(AUTHOR_EMAIL) + ">");
+        message.headers.add(rfc822_to, "User <" + String(RECIPIENT_EMAIL) + ">");
+
+        message.text.body("In de bijlage vindt u het CSV-bestand met de P1-meterstanden van gisteren.\n");
+
+        message.timestamp = getLocalEpoch();
+
+        Attachment attachment;
+        attachment.filename = fileName + 1; // Remove the '/' from the name for the mail
+        attachment.mime = "text/csv";
+        attachment.name = fileName + 1; // Remove the '/' from the name for the mail
+        attachment.content_id = "";
+        attachment.attach_file.callback = fileCb;
+        attachment.attach_file.path = String(fileName);
+        // Specify only when content is already encoded.
+        // attachment.content_encoding = "base64";
+        message.attachments.add(attachment, attach_type_attachment);
+
+        // Set connection timeout
+        smtp.connect(SMTP_HOST, SMTP_PORT, statusCallback);
+        if (!smtp.isConnected())
+        {
+            REMOTE_LOG_ERROR("SMTP Connection failed on attempt", attempt + 1);
+            if (attempt < MAX_EMAIL_RETRIES - 1)
+                continue; // Retry
+            else
+            {
+                REMOTE_LOG_ERROR("Email send failed after", MAX_EMAIL_RETRIES, "attempts - giving up");
+                return;
+            }
+        }
+
+        smtp.authenticate(AUTHOR_USER, AUTHOR_PASSWORD, readymail_auth_password);
+        if (!smtp.isAuthenticated())
+        {
+            REMOTE_LOG_ERROR("SMTP Authentication failed on attempt", attempt + 1);
+            if (attempt < MAX_EMAIL_RETRIES - 1)
+                continue; // Retry
+            else
+            {
+                REMOTE_LOG_ERROR("Email authentication failed after", MAX_EMAIL_RETRIES, "attempts");
+                return;
+            }
+        }
+
+        if (!smtp.send(message))
+        {
+            REMOTE_LOG_ERROR("Email send failed on attempt", attempt + 1);
+            if (attempt < MAX_EMAIL_RETRIES - 1)
+                continue; // Retry
+            else
+            {
+                REMOTE_LOG_ERROR("Email send failed after", MAX_EMAIL_RETRIES, "attempts");
+                return;
+            }
+        }
+        else
+        {
+            REMOTE_LOG_INFO("Email successfully sent on attempt", attempt + 1, "!");
+            return; // Success!
+        }
     }
 }

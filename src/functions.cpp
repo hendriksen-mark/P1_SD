@@ -51,7 +51,6 @@ void blinkLed(uint8_t count, uint16_t interval)
 	}
 }
 
-
 void infoLedOff()
 {
 	digitalWrite(REQ_STATUS_LED, LOW);
@@ -171,6 +170,14 @@ bool readJsonFile(const char *path, JsonDocument &doc)
 		REMOTE_LOG_ERROR("readJsonFile: failed to parse", path);
 		return false;
 	}
+
+	// Validate that JSON document is not empty
+	if (doc.isNull() || (doc.is<JsonObject>() && doc.as<JsonObject>().size() == 0))
+	{
+		REMOTE_LOG_ERROR("readJsonFile: JSON document is empty", path);
+		return false;
+	}
+
 	return true;
 }
 
@@ -192,13 +199,44 @@ bool writeJsonFile(const char *path, JsonDocument &doc)
 	return true;
 }
 
-bool initializeCSVFile(const char *path, const char* header)
+bool initializeCSVFile(const char *path, const char *header)
 {
 	if (fs_exists(path))
 	{
+		// Verify existing file has the header
+		File file = fs_open(path, "r");
+		if (!file)
+		{
+			REMOTE_LOG_ERROR("initializeCSVFile: failed to open existing file", path);
+			return false;
+		}
+
+		// Check if file is empty (needs header)
+		if (file.size() == 0)
+		{
+			file.close();
+			REMOTE_LOG_WARN("CSV file exists but is empty - reinitializing header:", path);
+			File writeFile = fs_open(path, "w");
+			if (!writeFile)
+			{
+				REMOTE_LOG_ERROR("failed to open for write", path);
+				return false;
+			}
+			if (writeFile.print(header) == 0)
+			{
+				REMOTE_LOG_ERROR("failed to write csv header", path);
+				writeFile.close();
+				return false;
+			}
+			writeFile.close();
+			return true;
+		}
+
+		file.close();
 		REMOTE_LOG_DEBUG("CSV file already exists:", path);
-		return true; // File already exists, no need to initialize
+		return true; // File already exists with content
 	}
+
 	File file = fs_open(path, FILE_WRITE);
 	if (!file)
 	{
@@ -224,12 +262,45 @@ bool writeCSVFile(const char *path, const String &content)
 		REMOTE_LOG_ERROR("failed to open for write", path);
 		return false;
 	}
-	if (file.print(content) == 0)
+
+	// Write the content
+	size_t bytesWritten = file.print(content);
+
+	// Check if write was successful
+	if (bytesWritten == 0)
 	{
-		REMOTE_LOG_ERROR("failed to write csv", path);
+		REMOTE_LOG_ERROR("failed to write csv - zero bytes written", path);
 		file.close();
 		return false;
 	}
+
+	// Check for write errors
+	if (file.getWriteError())
+	{
+		REMOTE_LOG_ERROR("CSV write error detected - disk may be full", path);
+		file.close();
+		return false;
+	}
+
+	// Verify bytes written match content length
+	if (bytesWritten != content.length())
+	{
+		REMOTE_LOG_ERROR("Partial write detected - wrote", bytesWritten, "of", content.length(), "bytes to", path);
+		file.close();
+		return false;
+	}
+
+	// Flush to ensure data is written
+	file.flush();
+
+	// Check for errors after flush
+	if (file.getWriteError())
+	{
+		REMOTE_LOG_ERROR("Write error after flush", path);
+		file.close();
+		return false;
+	}
+
 	file.close();
 	REMOTE_LOG_DEBUG("CSV file updated:", path);
 	return true;

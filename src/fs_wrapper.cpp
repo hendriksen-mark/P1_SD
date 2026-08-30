@@ -44,9 +44,9 @@ static bool try_sd()
 #if defined(USE_SD)
     REMOTE_LOG_INFO("fs_begin: try mount SD");
 
-    //SPI.begin(SD_SCLK_PIN, SD_MISO_PIN, SD_MOSI_PIN, SD_CS_PIN);
+    // SPI.begin(SD_SCLK_PIN, SD_MISO_PIN, SD_MOSI_PIN, SD_CS_PIN);
 
-    if (SD.begin(SD_CS_PIN))//, SPI, 4000000)) // Use 4 MHz for SD card
+    if (SD.begin(SD_CS_PIN)) //, SPI, 4000000)) // Use 4 MHz for SD card
     {
         REMOTE_LOG_DEBUG("SD Filesystem initialized");
         currentFs = FS_SD;
@@ -172,7 +172,8 @@ File fs_open(const char *path, const char *mode)
     if (!file)
     {
         REMOTE_LOG_ERROR("fs_open: failed to open file on", FsName, path, "with mode", mode);
-    } else
+    }
+    else
     {
         REMOTE_LOG_DEBUG("fs_open: successfully opened file on", FsName, path, "with mode", mode);
     }
@@ -309,7 +310,7 @@ uint64_t fs_totalBytes()
     else if (currentFs == FS_SD)
     {
 #if defined(USE_SD)
-        total = SD.cardSize();//totalBytes();
+        total = SD.cardSize(); // totalBytes();
 #endif
     }
     return total;

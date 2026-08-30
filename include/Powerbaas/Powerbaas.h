@@ -11,26 +11,27 @@
 
 #include "../custom_log.h"
 
+class Powerbaas
+{
+public:
+  Powerbaas() : _smartMeterAdapter(Serial1, _smartMeterLineParser, _meterReading)
+  {
+  }
 
-class Powerbaas {
-  public:
-    Powerbaas():
-      _smartMeterAdapter(Serial1, _smartMeterLineParser, _meterReading)
-    {}
+  void setup();
+  void receive();
 
-    void setup();
-    void receive();
+  void onMeterReading(const MeterReadingCallback &onMeterReading)
+  {
+    _onMeterReading = onMeterReading;
+  }
 
-    void onMeterReading(const MeterReadingCallback& onMeterReading) {
-        _onMeterReading = onMeterReading;
-    }
+private:
+  MeterReading _meterReading{"", 0, 0, 0, 0, 0, 0};
+  SmartMeterLineParser _smartMeterLineParser;
+  SmartMeterAdapter _smartMeterAdapter;
 
-  private:
-    MeterReading _meterReading{"",0,0,0,0,0,0};
-    SmartMeterLineParser _smartMeterLineParser;
-    SmartMeterAdapter _smartMeterAdapter;
-
-    MeterReadingCallback _onMeterReading{};
+  MeterReadingCallback _onMeterReading{};
 };
 
 #endif

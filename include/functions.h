@@ -25,7 +25,7 @@ void factoryReset();
 void resetESP();
 bool readJsonFile(const char *path, JsonDocument &doc);
 bool writeJsonFile(const char *path, JsonDocument &doc);
-bool initializeCSVFile(const char *path, const char* header);
+bool initializeCSVFile(const char *path, const char *header);
 bool writeCSVFile(const char *path, const String &content);
 
 #endif // FUNCTIONS_H

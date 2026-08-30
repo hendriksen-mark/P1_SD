@@ -67,7 +67,6 @@ const String commonCSS = "<style>"
                          "th { background-color: #f2f2f2; }"
                          "</style>";
 
-
 void setup_file(WebServer *server_instance)
 {
     server = server_instance;
@@ -504,7 +503,7 @@ void handleDeleteFile()
                     fileName = "/" + fileName;
                 }
 
-                REMOTE_LOG_INFO("Attempting to delete file: %s\n", fileName.c_str());
+                REMOTE_LOG_INFO("Attempting to delete file:", fileName.c_str());
 
                 // Make sure the file exists before attempting to delete
                 if (fs_exists(fileName.c_str()))
@@ -512,16 +511,16 @@ void handleDeleteFile()
                     if (fs_remove(fileName.c_str()))
                     {
                         deletedCount++;
-                        REMOTE_LOG_INFO("Successfully deleted file: %s\n", fileName.c_str());
+                        REMOTE_LOG_INFO("Successfully deleted file:", fileName.c_str());
                     }
                     else
                     {
-                        REMOTE_LOG_ERROR("Failed to delete file: %s\n", fileName.c_str());
+                        REMOTE_LOG_ERROR("Failed to delete file:", fileName.c_str());
                     }
                 }
                 else
                 {
-                    REMOTE_LOG_ERROR("File does not exist: %s\n", fileName.c_str());
+                    REMOTE_LOG_ERROR("File does not exist:", fileName.c_str());
                 }
             }
         }

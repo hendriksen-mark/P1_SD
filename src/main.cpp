@@ -13,7 +13,7 @@ void setup()
   pinMode(PIN_REQ_IN, OUTPUT);
   pinMode(REQ_STATUS_LED, OUTPUT);
   digitalWrite(REQ_STATUS_LED, LOW); // Turn off status LED (active high)
-  infoLedFadeIn(500); // Smooth startup indication
+  infoLedFadeIn(500);                // Smooth startup indication
   serialWait();
   functions_setup();
   delay(200);

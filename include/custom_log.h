@@ -49,8 +49,10 @@ String buildLogMessage(Args &&...args)
 {
 	String s;
 	bool first = true;
-	auto append_with_space = [&](const auto& arg) {
-		if (!first) {
+	auto append_with_space = [&](const auto &arg)
+	{
+		if (!first)
+		{
 			s += " ";
 		}
 		first = false;

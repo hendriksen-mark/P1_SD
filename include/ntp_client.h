@@ -3,7 +3,6 @@
 
 #pragma once
 
-
 #include <WiFiUdp.h>
 
 #include "config.h"

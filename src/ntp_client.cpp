@@ -294,6 +294,8 @@ bool isDST(unsigned long epoch)
         month++;
     }
 
+    int day = days + 1;
+
     // DST is active from last Sunday in March to last Sunday in October
     if (month >= 4 && month <= 9)
     {
@@ -304,13 +306,24 @@ bool isDST(unsigned long epoch)
         return false; // Definitely not DST
     }
 
-    // For March and October, we'd need to calculate the exact Sunday
-    // For simplicity, assume DST from March 25 to October 25
-    int day = days + 1;
-    if (month == 3 && day >= 25)
-        return true;
-    if (month == 10 && day <= 25)
-        return true;
+    // For March and October, calculate the last Sunday
+    // Get day of week (0=Sunday, 1=Monday, etc.)
+    unsigned long totalDays = (epoch / 86400L);
+    int dayOfWeek = (totalDays + 4) % 7; // Unix epoch started on Thursday
+
+    int daysInMonth = monthDays[month - 1];
+    int lastSundayDate = daysInMonth - ((dayOfWeek + (daysInMonth - day)) % 7);
+
+    if (month == 3)
+    {
+        // DST starts on last Sunday in March
+        return (day >= lastSundayDate);
+    }
+    else if (month == 10)
+    {
+        // DST ends on last Sunday in October
+        return (day < lastSundayDate);
+    }
 
     return false;
 }

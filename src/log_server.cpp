@@ -101,9 +101,17 @@ void sendToAllLogClients(const String &logMessage)
 	if (getConnectedLogClientCount() == 0)
 		return; // No clients, skip processing
 
+	// Truncate log message if it's too long (prevent memory exhaustion)
+	String truncatedMessage = logMessage;
+	if (truncatedMessage.length() > MAX_LOG_MESSAGE_LENGTH)
+	{
+		truncatedMessage = truncatedMessage.substring(0, MAX_LOG_MESSAGE_LENGTH);
+		truncatedMessage += "... [TRUNCATED]";
+	}
+
 	// Format log message with timestamp
 	String timestamp = isNTPTimeValid() ? getFormattedDateTime() : ("+" + String(millis() / 1000) + "s");
-	String formattedMessage = "[" + timestamp + "] " + logMessage + "\r\n";
+	String formattedMessage = "[" + timestamp + "] " + truncatedMessage + "\r\n";
 
 	for (int i = 0; i < MAX_LOG_CONNECTIONS; i++)
 	{
