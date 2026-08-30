@@ -5,6 +5,7 @@
 
 #include <stdint.h>
 #include <functional>
+#include <WString.h>
 
 struct MeterReading {
 
@@ -49,6 +50,6 @@ struct MeterReading {
   float currentPowerL3Return;
 };
 
-typedef std::function<void(const MeterReading&)> MeterReadingCallback;
+typedef std::function<void(const MeterReading&, const String&)> MeterReadingCallback;
 
 #endif

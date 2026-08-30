@@ -10,27 +10,28 @@
 #define BASE_PORT 80
 #endif
 
-#ifndef SD_MISO_PIN
-#define SD_MISO_PIN MISO
-#endif
-#ifndef SD_MOSI_PIN
-#define SD_MOSI_PIN MOSI
-#endif
-#ifndef SD_SCLK_PIN
-#define SD_SCLK_PIN SCK
-#endif
-#ifndef SD_CS_PIN
-#define SD_CS_PIN SS // Chip Select pin for SD card
-#endif
+// P1 IN
+#define PIN_DATA_IN 1
+#define PIN_REQ_IN 2
+#define RX PIN_DATA_IN
+
+// P1 OUT
+#define PIN_REQ_OUT 41
+#define PIN_DATA_OUT 42
+#define TX PIN_DATA_OUT
+
+// Status LED
+#define REQ_STATUS_LED 9
+
 #ifndef DEVICE_NAME
 #define DEVICE_NAME "P1_SD"
 #endif
 
 #define P1_FILE_EXTENSION ".csv"
 #define P1_DATE_REGEX "20%.2s-%.2s-%.2s" // Format: YYYY-MM-DD
-#define P1_TIME_REGEX "%.2s:%.2s:%.2s" // Format: HH:MM:SS
-#define SD_WRITE_LINE_THRESHOLD 60 // Number of lines before writing to SD card
-#define MAX_FILE_AGE_DAYS 31 // Maximum age of files in days before deletion
+#define P1_TIME_REGEX "%.2s:%.2s:%.2s"   // Format: HH:MM:SS
+#define SAVE_INTERVAL_MINUTES 5          // Minutes between writes to SD card
+#define MAX_FILE_AGE_DAYS 31             // Maximum age of files in days before deletion
 
 #define LOG_FILE_NAME "/log.txt"
 

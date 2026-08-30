@@ -22,5 +22,6 @@ String formatDate(const char *input);
 String formatTime(const char *input);
 String formatDateTime(const char *input);
 void sendEmail(const char *fileName);
+void removeOldFiles();
 
 #endif // P1_H

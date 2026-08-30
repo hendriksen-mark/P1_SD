@@ -31,7 +31,8 @@ class SmartMeterAdapter {
       _state(SmartMeterState::idle),  // Voorkom de volgende potentiële waarschuwing (pas de beginstatus aan indien nodig)
       _telegramIndex(0),
       _serialMode(1), // Default to 1, can be changed later
-      _telegramLine{0} // Initialize the telegram line buffer to zero
+      _telegramLine{0}, // Initialize the telegram line buffer to zero
+      _receivedStrings() // Initialize the received strings to an empty string
     {}
 
     void receive(const MeterReadingCallback& onMeterReading);
@@ -47,6 +48,7 @@ class SmartMeterAdapter {
     char _lastTelegramCharacter;
     char _telegramLine[TELEGRAM_LINE_SIZE];
     size_t _telegramIndex = 0;
+    String _receivedStrings;
 
     // detect baudrate and check receiving data correct
     uint8_t _serialMode = 1;

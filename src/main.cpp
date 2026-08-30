@@ -9,8 +9,11 @@ void setup()
 {
   Serial.begin(115200);
   REMOTE_LOG_INFO("Start ESP32");
-  ChangeNeoPixels_info();
-  infoLedFadeIn(white, 500); // Smooth startup indication
+  pinMode(PIN_REQ_OUT, INPUT);
+  pinMode(PIN_REQ_IN, OUTPUT);
+  pinMode(REQ_STATUS_LED, OUTPUT);
+  digitalWrite(REQ_STATUS_LED, LOW); // Turn off status LED (active high)
+  infoLedFadeIn(500); // Smooth startup indication
   serialWait();
   functions_setup();
   delay(200);

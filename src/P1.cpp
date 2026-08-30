@@ -11,9 +11,10 @@ String currentDate = "";
 String previousDate = "";
 String currentTimeStamp = "";
 
-String p1Buffer = "";
-unsigned long lastWriteTime = 0;
-int lineCount = 0;
+unsigned long lastRequestTime = 0;
+bool requestInProgress = false;
+
+const unsigned long requestIntervalMs = SAVE_INTERVAL_MINUTES * 60UL * 1000UL;
 
 String P1header = "timestamp;"
                   "powerDeliverHigh(kWh);"
@@ -23,6 +24,95 @@ String P1header = "timestamp;"
                   "gas(m3);"
                   "gasTimestamp;\n";
 
+String requiredLines[] = {
+    "1.0.0",  // Timestamp
+    "1.8.1",  // Verbruik dal
+    "1.8.2",  // Verbruik piek
+    "2.8.1",  // Teruggeleverd dal
+    "2.8.2",  // Teruggeleverd piek
+    "24.2.1", // Gas verbruik
+};
+
+bool logRequiredSmartMeterLines(const String &receivedStrings)
+{
+    bool allRequiredLinesPresent = true;
+
+    for (size_t i = 0; i < sizeof(requiredLines) / sizeof(requiredLines[0]); i++)
+    {
+        if (receivedStrings.indexOf(requiredLines[i]) >= 0)
+        {
+            REMOTE_LOG_DEBUG("Received required Smart Meter line:", requiredLines[i]);
+            continue;
+        }
+
+        allRequiredLinesPresent = false;
+        REMOTE_LOG_ERROR("Missing required Smart Meter line:", requiredLines[i]);
+    }
+
+    if (allRequiredLinesPresent)
+    {
+        REMOTE_LOG_INFO("All required Smart Meter lines received for telegram");
+    }
+    return allRequiredLinesPresent;
+}
+
+void updateSmartMeterRequestPin()
+{
+    bool outputRequestsData = digitalRead(PIN_REQ_OUT) == LOW;
+    digitalWrite(PIN_REQ_IN, (requestInProgress || outputRequestsData) ? HIGH : LOW);
+}
+
+void startSmartMeterRequest()
+{
+    if (requestInProgress)
+    {
+        return;
+    }
+
+    requestInProgress = true;
+    updateSmartMeterRequestPin();
+    REMOTE_LOG_INFO("Smart Meter request started");
+}
+
+void finishSmartMeterRequest()
+{
+    requestInProgress = false;
+    lastRequestTime = millis();
+    updateSmartMeterRequestPin();
+    REMOTE_LOG_INFO("Smart Meter request finished");
+}
+
+bool prepareCurrentP1File(const String &date)
+{
+    if (date.isEmpty())
+    {
+        REMOTE_LOG_ERROR("Cannot prepare P1 file for empty date");
+        return false;
+    }
+
+    currentFileName = determine_p1_file_name(date);
+
+    if (!initializeCSVFile(currentFileName.c_str(), P1header.c_str()))
+    {
+        return false;
+    }
+
+    if (date == previousDate)
+    {
+        return true;
+    }
+
+    if (!previousDate.isEmpty())
+    {
+        String previousFileName = determine_p1_file_name(previousDate);
+        sendEmail(previousFileName.c_str());
+    }
+
+    previousDate = date;
+    removeOldFiles();
+    return true;
+}
+
 String determine_p1_file_name(String input)
 {
     return "/" + String(input) + P1_FILE_EXTENSION;
@@ -30,7 +120,8 @@ String determine_p1_file_name(String input)
 
 String formatDate(const char *input)
 {
-    if(input == nullptr || strlen(input) < 6) {
+    if (input == nullptr || strlen(input) < 6)
+    {
         REMOTE_LOG_ERROR("Invalid timestamp input:", input);
         return "";
     }
@@ -41,7 +132,8 @@ String formatDate(const char *input)
 
 String formatTime(const char *input)
 {
-    if(input == nullptr || strlen(input) < 12) {
+    if (input == nullptr || strlen(input) < 12)
+    {
         REMOTE_LOG_ERROR("Invalid timestamp input:", input);
         return "";
     }
@@ -53,7 +145,8 @@ String formatTime(const char *input)
 
 String formatDateTime(const char *input)
 {
-    if(input == nullptr || strlen(input) < 12) {
+    if (input == nullptr || strlen(input) < 12)
+    {
         REMOTE_LOG_ERROR("Invalid timestamp input:", input);
         return "";
     }
@@ -97,6 +190,8 @@ void handleNotFound_P1()
 
 void P1_setup()
 {
+    updateSmartMeterRequestPin();
+
     server_P1.onNotFound(handleNotFound_P1);
     server_P1.on("/", []()
                  {
@@ -107,49 +202,54 @@ void P1_setup()
     httpUpdateServer.setup(&server_P1);
     mail_setup();
 
-    powerbaas.onMeterReading([](const MeterReading &meterReading)
+    powerbaas.onMeterReading([](const MeterReading &meterReading, const String &receivedStrings)
                              {
-        currentDate = formatDate(meterReading.timestamp);
-        currentTimeStamp = meterReading.timestamp;
-        String message = formatDateTime(meterReading.timestamp) + ";";
-        message += String(meterReading.powerDeliverHigh, 3) + ";";
-        message += String(meterReading.powerDeliverLow, 3) + ";";
-        message += String(meterReading.powerReturnHigh, 3) + ";";
-        message += String(meterReading.powerReturnLow, 3) + ";";
-        message += String(meterReading.gas, 3) + ";";
-        message += String(formatDateTime(meterReading.gasTimestamp)) + ";\n";
+        if (!requestInProgress)
+        {
+            return;
+        }
 
-        lineCount++;
-        p1Buffer += message; });
+        if(logRequiredSmartMeterLines(receivedStrings))
+        {
+            currentDate = formatDate(meterReading.timestamp);
+            if (currentDate.isEmpty())
+            {
+                return;
+            }
+
+            currentTimeStamp = meterReading.timestamp;
+
+            if (!prepareCurrentP1File(currentDate))
+            {
+                return;
+            }
+
+            String message = formatDateTime(meterReading.timestamp) + ";";
+            message += String(meterReading.powerDeliverHigh, 3) + ";";
+            message += String(meterReading.powerDeliverLow, 3) + ";";
+            message += String(meterReading.powerReturnHigh, 3) + ";";
+            message += String(meterReading.powerReturnLow, 3) + ";";
+            message += String(meterReading.gas, 3) + ";";
+            message += String(formatDateTime(meterReading.gasTimestamp)) + ";\n";
+            if (writeCSVFile(currentFileName.c_str(), message))
+            {
+                infoLedPulse(1, 100);
+                finishSmartMeterRequest();
+            }
+    } });
+
+    startSmartMeterRequest();
     powerbaas.setup();
 }
 
 void P1_loop()
 {
     server_P1.handleClient();
+    updateSmartMeterRequestPin();
     powerbaas.receive();
-    if (currentDate != previousDate)
-    {
-        currentFileName = determine_p1_file_name(currentDate);
-        String previous_file_name = determine_p1_file_name(previousDate);
-        initializeCSVFile(currentFileName.c_str(), P1header.c_str());
-        if( lineCount > 0 && !p1Buffer.isEmpty() ) {
-            writeCSVFile(previous_file_name.c_str(), p1Buffer);
-            p1Buffer = "";
-            lineCount = 0;
-        }
-        if (!previousDate.isEmpty())
-        {
-            sendEmail(previous_file_name.c_str());
-        }
-        previousDate = currentDate;
-        removeOldFiles();
-    }
 
-    if (lineCount >= SD_WRITE_LINE_THRESHOLD && !p1Buffer.isEmpty())
+    if (!requestInProgress && millis() - lastRequestTime >= requestIntervalMs)
     {
-        writeCSVFile(currentFileName.c_str(), p1Buffer);
-        p1Buffer = "";
-        lineCount = 0;
+        startSmartMeterRequest();
     }
 }

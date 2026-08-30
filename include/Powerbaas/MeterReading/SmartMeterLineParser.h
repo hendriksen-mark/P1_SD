@@ -9,9 +9,9 @@
 
 class SmartMeterLineParser {
   public:
-    void parse(char* line, MeterReading& meterReading);
-    void parseNetherlands(char* line, MeterReading& meterReading);
-    void parseBelgium(char* line, MeterReading& meterReading);
+    String parse(char* line, MeterReading& meterReading);
+    String parseNetherlands(char* line, MeterReading& meterReading);
+    String parseBelgium(char* line, MeterReading& meterReading);
     bool isBelgium() {
       return _isBelgium;
     }

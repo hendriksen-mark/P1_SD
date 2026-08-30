@@ -15,8 +15,7 @@
 class Powerbaas {
   public:
     Powerbaas():
-      _smartMeterAdapter(Serial1, _smartMeterLineParser, _meterReading),
-      _onMeterReading([](const MeterReading& meterReading) {})
+      _smartMeterAdapter(Serial1, _smartMeterLineParser, _meterReading)
     {}
 
     void setup();
@@ -31,7 +30,7 @@ class Powerbaas {
     SmartMeterLineParser _smartMeterLineParser;
     SmartMeterAdapter _smartMeterAdapter;
 
-    MeterReadingCallback _onMeterReading;
+    MeterReadingCallback _onMeterReading{};
 };
 
 #endif
